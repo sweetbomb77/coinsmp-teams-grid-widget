@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Coin SMP - Team Grid</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{width:100%;height:100%;margin:0;overflow:hidden;background:transparent;color:#fff;font-family:Arial,Helvetica,sans-serif}
+  #board{--board-bg:#153f25;--stat-scale:1.35;--card-radius:16px;--card-gap:10px;--widget-font:Arial,Helvetica,sans-serif;width:100%;height:100%;padding:clamp(8px,2vw,22px);background:var(--board-bg);font-family:var(--widget-font);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(8px,1.5vw,16px)}
+  .team-panel{--team:#555;background:var(--team);border-radius:clamp(22px,5vw,58px);padding:clamp(10px,1.8vw,22px);min-width:0;min-height:0;display:flex;flex-direction:column;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 8px 24px rgba(0,0,0,.22)}
+  .team-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:clamp(28px,4vw,44px);padding:0 clamp(5px,1vw,12px) clamp(5px,1vw,10px)}
+  .team-title{font-size:clamp(18px,2.5vw,34px);font-weight:900;letter-spacing:.1em;text-transform:uppercase;text-shadow:0 2px 3px rgba(0,0,0,.35);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .team-count{flex:none;padding:5px 10px;border:1px solid rgba(255,255,255,.4);border-radius:999px;background:rgba(0,0,0,.13);font-size:clamp(9px,1vw,13px);font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+  .player-grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:var(--card-gap,10px)}
+  .player-grid.stack-down{display:flex;flex-direction:column;gap:var(--card-gap,10px)}
+  .player-grid.stack-down .player-card{flex:1;min-height:0}
+  .player-grid.stack-down .player-main{flex-basis:36%}
+  .player-grid.stack-down .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex-direction:unset;align-items:center}
+  .player-grid.stack-down .stat{justify-content:center;gap:2px;padding:0;font-size:clamp(9px,calc(.95vw * var(--stat-scale,1.35)),17px)}
+  .player-grid.stack-down .stat{flex-direction:column;gap:3px;line-height:1.05;font-size:clamp(13px,calc(1.25vw * var(--stat-scale,1.35)),24px);overflow:hidden}
+  .player-grid.stack-down .stat+.stat{border-left:1px solid rgba(255,255,255,.24)}
+  .player-grid.stack-down .stat-icon{font-size:clamp(18px,calc(1.5vw * var(--stat-scale,1.35)),29px);line-height:1}
+  .player-grid.stack-down .stat span:not(.stat-icon){max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .player-grid.stack-down .avatar-wrap{width:clamp(38px,4.8vw,66px);height:clamp(38px,4.8vw,66px);border-radius:12px}
+  .player-grid.stack-down .player-name{font-size:clamp(16px,2vw,28px)}
+  .player-grid.stack-down .tier{font-size:clamp(11px,1.15vw,16px)}
+
+  .player-card{--tile:rgba(0,0,0,.22);min-width:0;min-height:0;padding:clamp(6px,1vw,12px);border-radius:var(--card-radius,16px);background:var(--tile);border:1px solid rgba(255,255,255,.3);box-shadow:0 3px 9px rgba(0,0,0,.14);display:flex;flex-direction:row;align-items:center;gap:clamp(5px,.8vw,10px);overflow:hidden}
+  .player-main{display:flex;align-items:center;gap:clamp(5px,.7vw,9px);flex:0 0 42%;min-width:0;min-height:0}
+  .avatar-wrap{position:relative;flex:none;width:clamp(30px,4.2vw,54px);height:clamp(30px,4.2vw,54px);border-radius:10px;overflow:hidden;background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.36)}
+  .avatar{position:relative;z-index:1;display:block;width:100%;height:100%;image-rendering:pixelated;object-fit:cover}
+  .avatar-fallback{position:absolute;z-index:0;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.8);font-size:clamp(17px,2.5vw,28px);font-weight:800}
+  .player-copy{min-width:0;flex:1}
+  .player-name-row{display:flex;align-items:center;gap:6px;min-width:0}
+  .player-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(12px,1.55vw,20px);font-weight:850;text-shadow:0 1px 2px rgba(0,0,0,.3)}
+  .online-dot{flex:none;width:clamp(7px,.8vw,10px);height:clamp(7px,.8vw,10px);border-radius:50%;background:#818989;box-shadow:0 0 0 2px rgba(0,0,0,.14)}
+  .online-dot.online{background:#74ff9a;box-shadow:0 0 8px rgba(116,255,154,.8)}
+  .tier{margin-top:3px;color:rgba(255,255,255,.8);font-size:clamp(9px,1vw,12px);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+  .stats{display:flex;flex:1;min-width:0;flex-direction:column;justify-content:center;gap:2px;border-top:0;border-left:1px solid rgba(255,255,255,.32);margin:0;padding:0 0 0 clamp(5px,.7vw,9px)}
+  .stat{min-width:0;display:flex;align-items:center;justify-content:flex-start;gap:clamp(3px,.5vw,6px);padding:1px 2px;color:#fff;font-size:clamp(11px,calc(1.25vw * var(--stat-scale,1.35)),22px);font-weight:800;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.35);white-space:nowrap}
+  .stat+.stat{border-left:0}
+  .stat-icon{color:#fff}
+  .stat-icon{color:rgba(255,255,255,.86);font-size:clamp(11px,calc(1.25vw * var(--stat-scale,1.35)),22px);line-height:1}
+#board.hide-tiers .tier{display:none}
+  #board.hide-online .online-dot{display:none}
+  .empty .player-name,.empty .tier{color:rgba(255,255,255,.68)}
+  .empty .stat{color:rgba(255,255,255,.68)}
+  #status{position:fixed;left:8px;bottom:6px;z-index:4;padding:4px 8px;border-radius:6px;background:rgba(0,0,0,.55);color:#fff;font:11px/1.2 Arial,sans-serif;opacity:0;transition:opacity .2s;pointer-events:none}
+  #status.show{opacity:1}#status.error{background:rgba(110,0,0,.8)}
+  #gear{position:fixed;right:10px;bottom:10px;z-index:20;width:36px;height:36px;border:1px solid #8590a5;border-radius:50%;color:#fff;background:rgba(17,22,34,.86);font-size:18px;cursor:pointer}
+  #settings{display:none;position:fixed;z-index:19;top:12px;right:12px;width:min(390px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;padding:16px;color:#edf1f7;background:rgba(15,19,29,.98);border:1px solid #687187;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.55);font:14px/1.4 Arial,sans-serif}
+  #settings.open{display:block}#settings h1{margin:0 0 8px;font-size:19px}#settings p{color:#b5bfd0;font-size:12px;margin:6px 0 12px}#settings label{display:block;margin:8px 0 3px}
+  #apiUrl,#backgroundColor,.team-color{width:100%;padding:8px;color:#fff;background:#242b3b;border:1px solid #59647b;border-radius:6px}
+  .color-row{display:grid;grid-template-columns:90px 1fr;align-items:center;gap:10px;margin:5px 0}.color-row label{margin:0!important}
+  .actions{display:flex;gap:8px;margin-top:12px}.actions button{border:0;border-radius:6px;padding:8px 11px;color:#101522;background:#eab54b;font-weight:700;cursor:pointer}.hint{color:#99a6ba;font-size:11px}
+  @media(max-aspect-ratio:1/1){.team-title{font-size:clamp(14px,3vw,24px)}.team-panel{border-radius:clamp(16px,4vw,34px)}.player-card{padding:5px}.avatar-wrap{width:clamp(24px,5vw,42px);height:clamp(24px,5vw,42px)}.stats{gap:0}.stat{gap:2px;font-size:clamp(9px,1.7vw,13px)}}
+</style>
+</head>
+<body>
+<div id="board" aria-label="The Coin SMP team stats">
+  <section class="team-panel" data-team="green"><header class="team-heading"><div class="team-title">Green</div><div class="team-count">0 Players</div></header><div class="player-grid"></div></section>
+  <section class="team-panel" data-team="red"><header class="team-heading"><div class="team-title">Red</div><div class="team-count">0 Players</div></header><div class="player-grid"></div></section>
+  <section class="team-panel" data-team="yellow"><header class="team-heading"><div class="team-title">Yellow</div><div class="team-count">0 Players</div></header><div class="player-grid"></div></section>
+  <section class="team-panel" data-team="blue"><header class="team-heading"><div class="team-title">Blue</div><div class="team-count">0 Players</div></header><div class="player-grid"></div></section>
+</div>
+<div id="status"></div>
+<button id="gear" title="Widget settings" aria-label="Widget settings">⚙</button>
+<aside id="settings">
+  <h1>Team grid settings</h1>
+  <p>Four team panels, with four alphabetical player slots per team. Change the API URL and panel colors here.</p>
+  <label for="apiUrl">Stats API URL</label><input id="apiUrl" type="text" spellcheck="false">
+  <label for="backgroundColor">Board background</label><input id="backgroundColor" type="text" class="team-color" maxlength="7" placeholder="#153F25">
+  <div class="color-row"><label for="greenColor">Green team</label><input id="greenColor" class="team-color" type="text" maxlength="7"></div>
+  <div class="color-row"><label for="redColor">Red team</label><input id="redColor" class="team-color" type="text" maxlength="7"></div>
+  <div class="color-row"><label for="yellowColor">Yellow team</label><input id="yellowColor" class="team-color" type="text" maxlength="7"></div>
+  <div class="color-row"><label for="blueColor">Blue team</label><input id="blueColor" class="team-color" type="text" maxlength="7"></div>
+  <label><input id="stackPlayers" type="checkbox"> Stack players vertically</label><div class="hint">On: one player per row. Off: 2×2 player cards.</div>
+  <label for="statScale">Stat size (0.8 to 2.5)</label><input id="statScale" class="team-color" type="number" min="0.8" max="2.5" step="0.1">
+  <label for="cardGap">Player spacing (px)</label><input id="cardGap" class="team-color" type="number" min="2" max="24" step="1">
+  <label for="cardRadius">Card roundness (px)</label><input id="cardRadius" class="team-color" type="number" min="0" max="40" step="1">
+  <label for="widgetFont">Font family (installed fonts)</label><input id="widgetFont" class="team-color" type="text" placeholder="Arial, Segoe UI, Minecraft">
+  <label><input id="showTiers" type="checkbox"> Show player tiers</label>
+  <label><input id="showOnline" type="checkbox"> Show online dots</label>
+  <label for="refreshSeconds">Refresh interval (seconds)</label><input id="refreshSeconds" class="team-color" type="number" min="1" max="60" step="1">
+  <div class="actions"><button id="saveSettings" type="button">Save settings</button><button id="reconnect" type="button">Reconnect now</button></div>  <div id="settingsMessage" class="hint" role="status"></div>
+  <p class="hint">Use the gear in OBS Interact to open settings. Settings are stored separately for each uniquely named copy of this file.</p>
+</aside>
+<script>
+(()=>{
+  const $=id=>document.getElementById(id);
+  const DEFAULTS={apiUrl:'https://coinsmpapiworker.tom-hey.workers.dev/api/stats',refreshSeconds:3,background:'#153f25',layoutMode:'list',statScale:1.35,cardGap:10,cardRadius:16,widgetFont:'Arial, Helvetica, sans-serif',showTiers:true,showOnline:true,colors:{green:'#1bc94b',red:'#d72127',yellow:'#d3da00',blue:'#0b36d6'}};
+  const filename=decodeURIComponent(location.pathname.split('/').pop()||'default').replace(/\.html?$/i,'').replace(/[^a-z0-9_-]/gi,'_').toLowerCase();
+  const storageKey='coinsmp-team-grid:'+filename;
+  let settings={...DEFAULTS,colors:{...DEFAULTS.colors}},timer=null,lastStatus='';
+  try{const parsed=JSON.parse(localStorage.getItem(storageKey)||'{}');settings={...settings,...parsed,colors:{...settings.colors,...(parsed.colors||{})}}}catch{}
+  const teams=['green','red','yellow','blue'];
+  const money=value=>'$'+Number(value||0).toLocaleString('en-GB',{maximumFractionDigits:0});
+  const count=value=>Number(value||0).toLocaleString('en-GB');
+  const assignedTeam=p=>{const t=String(p.team??'').trim();return t&&t.toLowerCase()!=='none'&&t.toLowerCase()!=='no team'?t.toLowerCase():null};
+  const hexValid=value=>/^#[0-9a-f]{6}$/i.test(String(value||''));
+  function apiAddress(){let value=String(settings.apiUrl||'').trim();if(!value)return '';if(/^https?:\/\//i.test(value))return value.replace(/\/$/,'').endsWith('/api/stats')?value.replace(/\/$/,''):value.replace(/\/$/,'')+'/api/stats';value=value.replace(/:\d+$/,'');return 'http://'+value+':8080/api/stats'}
+  function setStatus(message,error=false){lastStatus=message;$('status').textContent=message;$('status').classList.add('show');$('status').classList.toggle('error',error);clearTimeout(setStatus.timer);setStatus.timer=setTimeout(()=>$('status').classList.remove('show'),5000)}
+  function cardHtml(player,index){const empty=!player;const name=player?.name||'Open slot '+(index+1);const tier=player?.tier&&String(player.tier).toUpperCase()!=='NONE'?'TIER '+player.tier:'PLAYER SLOT '+(index+1);const url=player?.name?'https://mc-heads.net/avatar/'+encodeURIComponent(player.name)+'/64':'';const safeName=String(name).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));return `<article class="player-card ${empty?'empty':''}"><div class="player-main"><div class="avatar-wrap"><span class="avatar-fallback">${empty?'?':'✦'}</span>${url?`<img class="avatar" src="${url}" alt="" onerror="this.remove()">`:''}</div><div class="player-copy"><div class="player-name-row"><span class="player-name">${safeName}</span>${player?`<i class="online-dot ${player.online?'online':''}" title="${player.online?'Online':'Offline'}"></i>`:''}</div><div class="tier">${tier}</div></div></div><div class="stats"><div class="stat stat-money" title="Balance"><span class="stat-icon">＄</span><span>${player?money(player.balance):'—'}</span></div><div class="stat stat-kills" title="Kills"><span class="stat-icon">⚔</span><span>${player?count(player.kills):'—'}</span></div><div class="stat stat-deaths" title="Deaths"><span class="stat-icon">☠</span><span>${player?count(player.deaths):'—'}</span></div><div class="stat stat-captures" title="Captures"><span class="stat-icon">⚑</span><span>${player?count(player.capturePointsGrabbed):'—'}</span></div></div></article>`}
+  function render(data){const players=Array.isArray(data.players)?data.players:[];for(const team of teams){const panel=document.querySelector('[data-team="'+team+'"]');const roster=players.filter(p=>assignedTeam(p)===team).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),undefined,{sensitivity:'base'})).slice(0,4);panel.style.setProperty('--team',settings.colors[team]);const playerGrid=panel.querySelector('.player-grid');playerGrid.classList.toggle('stack-down',settings.layoutMode==='list');panel.querySelector('.team-count').textContent=roster.length+' '+(roster.length===1?'PLAYER':'PLAYERS');playerGrid.innerHTML=Array.from({length:4},(_,index)=>cardHtml(roster[index]||null,index)).join('')}document.body.style.setProperty('--board-bg',settings.background);$('board').style.setProperty('--board-bg',settings.background);$('board').style.setProperty('--stat-scale',settings.statScale);$('board').style.setProperty('--card-gap',settings.cardGap+'px');$('board').style.setProperty('--card-radius',settings.cardRadius+'px');$('board').style.setProperty('--widget-font',settings.widgetFont);$('board').classList.toggle('hide-tiers',!settings.showTiers);$('board').classList.toggle('hide-online',!settings.showOnline)}
+  async function refresh(){const url=apiAddress();if(!url){setStatus('Set the Stats API URL in widget settings.',true);return}try{const response=await fetch(url,{cache:'no-store',mode:'cors'});if(!response.ok)throw new Error('HTTP '+response.status);const data=await response.json();if(!Array.isArray(data.players))throw new Error('Stats response has no player list');render(data);if(lastStatus!==('Live · '+new Date(Number(data.timestamp)||Date.now()).toLocaleTimeString()))setStatus('Live · '+new Date(Number(data.timestamp)||Date.now()).toLocaleTimeString())}catch(error){setStatus('Stats unavailable: '+error.message,true)}}
+  function save(){try{settings.apiUrl=$('apiUrl').value.trim();settings.background=$('backgroundColor').value.trim();for(const team of teams)settings.colors[team]=$(''+team+'Color').value.trim();settings.refreshSeconds=Math.max(1,Math.min(60,parseInt($('refreshSeconds').value,10)||3));settings.layoutMode=$('stackPlayers').checked?'list':'grid';settings.statScale=Math.max(.8,Math.min(2.5,parseFloat($('statScale').value)||1.35));settings.cardGap=Math.max(2,Math.min(24,parseInt($('cardGap').value,10)||10));settings.cardRadius=Math.max(0,Math.min(40,parseInt($('cardRadius').value,10)||16));settings.widgetFont=$('widgetFont').value.trim()||'Arial, Helvetica, sans-serif';settings.showTiers=$('showTiers').checked;settings.showOnline=$('showOnline').checked;if(!hexValid(settings.background)||teams.some(team=>!hexValid(settings.colors[team]))){$('settingsMessage').textContent='Enter valid six-digit hex colors, such as #33AA55.';return false}localStorage.setItem(storageKey,JSON.stringify(settings));$('settingsMessage').textContent='Saved for '+filename+'.';return true}catch(error){$('settingsMessage').textContent='Could not save: '+error.message;return false}}
+  function connect(){if(timer)clearInterval(timer);refresh();timer=setInterval(refresh,settings.refreshSeconds*1000)}
+  $('apiUrl').value=settings.apiUrl;$('backgroundColor').value=settings.background;$('refreshSeconds').value=settings.refreshSeconds;$('stackPlayers').checked=settings.layoutMode==='list';$('statScale').value=settings.statScale;$('cardGap').value=settings.cardGap;$('cardRadius').value=settings.cardRadius;$('widgetFont').value=settings.widgetFont;$('showTiers').checked=settings.showTiers;$('showOnline').checked=settings.showOnline;for(const team of teams)$(''+team+'Color').value=settings.colors[team];
+  $('stackPlayers').addEventListener('change',()=>{settings.layoutMode=$('stackPlayers').checked?'list':'grid';for(const grid of document.querySelectorAll('.player-grid'))grid.classList.toggle('stack-down',settings.layoutMode==='list');try{localStorage.setItem(storageKey,JSON.stringify(settings))}catch{}});$('saveSettings').addEventListener('click',()=>{if(save())connect()});$('reconnect').addEventListener('click',()=>{if(save())connect()});$('gear').addEventListener('click',()=>{$('settings').classList.toggle('open')});document.addEventListener('keydown',e=>{if(e.key==='Escape')$('settings').classList.remove('open');if(e.key.toLowerCase()==='h')$('settings').classList.toggle('open')});window.addEventListener('pagehide',()=>{try{localStorage.setItem(storageKey,JSON.stringify(settings))}catch{}});
+  render({players:[]});
+  connect();
+})();
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
